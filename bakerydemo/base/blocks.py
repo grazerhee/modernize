@@ -1,6 +1,7 @@
+from django.utils.html import format_html_join
 from wagtail.images.blocks import ImageChooserBlock
 from wagtail.embeds.blocks import EmbedBlock
-from wagtail.core.blocks import (
+from wagtail.blocks import (
     CharBlock, ChoiceBlock, RichTextBlock, StreamBlock, StructBlock, TextBlock,
 )
 
@@ -45,7 +46,7 @@ class BlockQuote(StructBlock):
         blank=True, required=False, label='e.g. Mary Berry')
 
     class Meta:
-        icon = "fa-quote-left"
+        icon = "openquote"
         template = "blocks/blockquote.html"
 
 
@@ -56,12 +57,20 @@ class BaseStreamBlock(StreamBlock):
     """
     heading_block = HeadingBlock()
     paragraph_block = RichTextBlock(
-        icon="fa-paragraph",
+        icon="pilcrow",
         template="blocks/paragraph_block.html"
     )
     image_block = ImageBlock()
     block_quote = BlockQuote()
     embed_block = EmbedBlock(
         help_text='Insert an embed URL e.g https://www.youtube.com/embed/SGJFWirQ3ks',
-        icon="fa-s15",
+        icon="media",
         template="blocks/embed_block.html")
+
+    def render_basic(self, value, context=None):
+        # Keep the Wagtail 2.x wrapper markup (newer Wagtail adds a w-block-*
+        # class), so rendered pages stay identical to the original site.
+        return format_html_join(
+            '\n', '<div class="block-{1}">{0}</div>',
+            [(child.render(context=context), child.block_type) for child in value]
+        )
