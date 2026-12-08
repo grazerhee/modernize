@@ -658,6 +658,16 @@
   "json": {
    "items": [
     {
+     "id": 39,
+     "meta": {
+      "detail_url": "http://127.0.0.1:8000/api/v2/images/39/",
+      "download_url": "/media/original_images/Sourdough_rye_with_walnuts.jpg",
+      "tags": [],
+      "type": "wagtailimages.Image"
+     },
+     "title": "Rye Bread"
+    },
+    {
      "id": 24,
      "meta": {
       "detail_url": "http://127.0.0.1:8000/api/v2/images/24/",
@@ -666,16 +676,6 @@
       "type": "wagtailimages.Image"
      },
      "title": "Soda Bread"
-    },
-    {
-     "id": 25,
-     "meta": {
-      "detail_url": "http://127.0.0.1:8000/api/v2/images/25/",
-      "download_url": "/media/original_images/sliced.jpg",
-      "tags": [],
-      "type": "wagtailimages.Image"
-     },
-     "title": "Sandwich Bread"
     },
     {
      "id": 26,
@@ -688,14 +688,14 @@
      "title": "Anadama_bread"
     },
     {
-     "id": 39,
+     "id": 25,
      "meta": {
-      "detail_url": "http://127.0.0.1:8000/api/v2/images/39/",
-      "download_url": "/media/original_images/Sourdough_rye_with_walnuts.jpg",
+      "detail_url": "http://127.0.0.1:8000/api/v2/images/25/",
+      "download_url": "/media/original_images/sliced.jpg",
       "tags": [],
       "type": "wagtailimages.Image"
      },
-     "title": "Rye Bread"
+     "title": "Sandwich Bread"
     }
    ],
    "meta": {
@@ -1650,18 +1650,6 @@
   "json": {
    "items": [
     {
-     "id": 39,
-     "meta": {
-      "detail_url": "http://127.0.0.1:8000/api/v2/pages/39/",
-      "first_published_at": "2019-02-10T13:00:22.127000Z",
-      "html_url": "http://127.0.0.1:8000/breads/bagel/",
-      "locale": "en",
-      "slug": "bagel",
-      "type": "breads.BreadPage"
-     },
-     "title": "Bagel"
-    },
-    {
      "id": 57,
      "meta": {
       "detail_url": "http://127.0.0.1:8000/api/v2/pages/57/",
@@ -1674,16 +1662,16 @@
      "title": "Black bread"
     },
     {
-     "id": 68,
+     "id": 74,
      "meta": {
-      "detail_url": "http://127.0.0.1:8000/api/v2/pages/68/",
-      "first_published_at": "2019-02-15T07:42:52.978000Z",
-      "html_url": "http://127.0.0.1:8000/blog/bread-circuses/",
+      "detail_url": "http://127.0.0.1:8000/api/v2/pages/74/",
+      "first_published_at": "2019-02-21T08:17:21.604000Z",
+      "html_url": "http://127.0.0.1:8000/blog/sliced-bread/",
       "locale": "en",
-      "slug": "bread-circuses",
+      "slug": "sliced-bread",
       "type": "blog.BlogPage"
      },
-     "title": "Bread and Circuses"
+     "title": "The Greatest Thing Since Sliced Bread"
     },
     {
      "id": 72,
@@ -1698,6 +1686,18 @@
      "title": "The Great Icelandic Baking Show"
     },
     {
+     "id": 68,
+     "meta": {
+      "detail_url": "http://127.0.0.1:8000/api/v2/pages/68/",
+      "first_published_at": "2019-02-15T07:42:52.978000Z",
+      "html_url": "http://127.0.0.1:8000/blog/bread-circuses/",
+      "locale": "en",
+      "slug": "bread-circuses",
+      "type": "blog.BlogPage"
+     },
+     "title": "Bread and Circuses"
+    },
+    {
      "id": 73,
      "meta": {
       "detail_url": "http://127.0.0.1:8000/api/v2/pages/73/",
@@ -1708,22 +1708,10 @@
       "type": "blog.BlogPage"
      },
      "title": "The Joy of (Baking) Soda"
-    },
-    {
-     "id": 74,
-     "meta": {
-      "detail_url": "http://127.0.0.1:8000/api/v2/pages/74/",
-      "first_published_at": "2019-02-21T08:17:21.604000Z",
-      "html_url": "http://127.0.0.1:8000/blog/sliced-bread/",
-      "locale": "en",
-      "slug": "sliced-bread",
-      "type": "blog.BlogPage"
-     },
-     "title": "The Greatest Thing Since Sliced Bread"
     }
    ],
    "meta": {
-    "total_count": 6
+    "total_count": 5
    }
   },
   "status": 200
