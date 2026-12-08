@@ -35,6 +35,9 @@ WAGTAILADMIN_BASE_URL = os.getenv('WAGTAILADMIN_BASE_URL', 'http://localhost:800
 
 # DATABASE_URL, e.g. postgres://user:password@host/name (unset: the SQLite file from base.py)
 DATABASES['default'].update(dj_database_url.config(conn_max_age=500))
+if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
+    # Wagtail's PostgreSQL search index uses SearchVectorField / GinIndex.
+    INSTALLED_APPS.append('django.contrib.postgres')
 
 # CACHE_URL, e.g. redis://redis:6379 (unset: Django's default in-memory cache)
 if os.getenv('CACHE_URL'):
