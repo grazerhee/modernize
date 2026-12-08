@@ -1,17 +1,18 @@
 {
-  "name": "WagtailBakeryDemo",
-  "description": "WagtailBakeryDemo",
-  "repository": "https://github.com/wagtail/bakerydemo",
+  "name": "The Wagtail Bakery",
+  "description": "Wagtail 8.1 demo site (bakerydemo, modernized)",
+  "repository": "https://github.com/grazerhee/modernize",
   "keywords": ["wagtail", "django"],
+  "buildpacks": [{"url": "heroku/python"}],
   "env": {
     "DJANGO_DEBUG": "off",
     "DJANGO_SETTINGS_MODULE": "bakerydemo.settings.production",
-    "DJANGO_SECURE_SSL_REDIRECT": "on"
+    "DJANGO_SECURE_SSL_REDIRECT": "on",
+    "DJANGO_SECRET_KEY": {"description": "Django secret key", "generator": "secret"},
+    "GOOGLE_MAP_API_KEY": {"description": "Google Maps key for the location pages (optional)", "required": false}
   },
   "scripts": {
-    "postdeploy": "django-admin migrate && django-admin load_initial_data && echo 'from wagtail.images.models import Rendition; Rendition.objects.all().delete()' | django-admin shell"
+    "postdeploy": "python manage.py load_initial_data"
   },
-  "addons": [
-    "heroku-postgresql:hobby-dev"
-  ]
+  "addons": ["heroku-postgresql:essential-0"]
 }

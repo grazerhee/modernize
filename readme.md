@@ -17,7 +17,7 @@
 | 테스트 | 0개 | 기능 고정 테스트 13개 |
 | 알려진 취약점(pip-audit) | 100건 넘음 | 0건 (2026-12 기준) |
 
-**목차**: [빠른 시작](#빠른-시작) · [테스트](#테스트) · [구조](#구조) · [설정과 환경 변수](#설정과-환경-변수) · [올리면서 정한 것](#올리면서-정한-것) · [아직 맞추지 않은 것](#아직-맞추지-않은-것) · [그 밖의 메모](#그-밖의-메모)
+**목차**: [빠른 시작](#빠른-시작) · [테스트](#테스트) · [구조](#구조) · [설정과 환경 변수](#설정과-환경-변수) · [배포 (Docker · Heroku)](#배포-docker--heroku) · [올리면서 정한 것](#올리면서-정한-것) · [그 밖의 메모](#그-밖의-메모)
 
 # 빠른 시작
 
@@ -70,7 +70,7 @@ manage.py
 requirements/
   base.txt       설치 범위 (Django 6.0 · Wagtail 8.1 · django-debug-toolbar · django-dotenv)
   lock.txt       검증한 설치 판 전체
-  production.txt 2022 배포용 (아직 맞추지 않음 — 아래 참고)
+  production.txt 배포용: lock.txt + gunicorn · whitenoise · psycopg · redis · django-storages · elasticsearch
 bakerydemo/
   settings/      base · dev(기본) · production(환경 변수로 비밀값을 받는다)
   urls.py        /admin/ · /django-admin/ · /api/v2/ · /search/ · /sitemap.xml · 나머지는 Wagtail 페이지 트리
@@ -112,10 +112,49 @@ bakerydemo/
 | `DJANGO_SECRET_KEY` | production | 없으면 실행할 때마다 새로 만든다(세션이 풀린다) |
 | `DJANGO_DEBUG` | production | `on`일 때만 DEBUG |
 | `DJANGO_ALLOWED_HOSTS` | production | `;`로 나눈 호스트 목록 |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | production | `;`로 나눈 출처 목록(예: `https://bakery.example.com`) |
 | `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_LOG_LEVEL` | production | |
-| `AWS_*`, `GS_*`, `ELASTICSEARCH_*` | production | 미디어 저장소(S3 · GCS) · Elasticsearch. 2022 설정 그대로이고 현행 판에서 확인하지 않았다 |
+| `DATABASE_URL` | production | 예: `postgres://user:pw@host/db`. 없으면 SQLite 파일 |
+| `CACHE_URL` | production | 예: `redis://redis:6379`. 없으면 메모리 캐시 |
+| `ELASTICSEARCH_URL` | production | 예: `https://user:pw@host:9200`. 없으면 DB 검색 |
+| `AWS_STORAGE_BUCKET_NAME` (+ `AWS_ACCESS_KEY_ID` · `AWS_SECRET_ACCESS_KEY` · `AWS_REGION`) | production | 미디어를 S3에. 없으면 로컬 디스크 |
+| `GS_BUCKET_NAME`, `GS_PROJECT_ID` | production | 미디어를 Google Cloud Storage에 |
+| `WAGTAILADMIN_BASE_URL` | production | 관리 알림 메일 속 주소 |
+| `DJANGO_LOAD_INITIAL_DATA` | Docker | `on`이면 컨테이너가 뜰 때 예제 데이터를 넣는다 |
+
+`DATABASE_URL` · `CACHE_URL` · 로컬 디스크 미디어는 CI에서 Docker로 확인한다. Elasticsearch · S3 · GCS는 설정이 만들어지는 것까지만 확인했다(실제 서비스에 붙여 보지 않았다).
 
 `settings/base.py`의 `SECRET_KEY`는 원본의 공개 데모 값이라 **개발용으로만** 쓴다.
+
+# 배포 (Docker · Heroku)
+
+## Docker
+
+```bash
+DJANGO_LOAD_INITIAL_DATA=on docker compose up --build   # 처음 한 번: 예제 데이터까지
+docker compose up                                       # 그다음부터
+```
+
+- http://127.0.0.1:8000/ — 포트는 이 컴퓨터(127.0.0.1)에만 연다.
+- 컨테이너 3개: `app`(Python 3.12 · gunicorn), `db`(PostgreSQL 17), `redis`(Redis 7). DB와 미디어는 볼륨(`db-data` · `media-root`)에 남는다.
+- 설정은 `bakerydemo.settings.production`. 정적 파일은 이미지를 만들 때 모아 WhiteNoise가 내고, 미디어는 버킷이 없으면 Django가 직접 낸다(데모용; 트래픽이 많으면 S3 · GCS를 쓴다).
+- `docker-compose.yml`의 `changeme` 비밀번호 · 비밀 키는 데모 값이다. 바깥에 띄울 때는 바꾼다.
+- Maps 키: `GOOGLE_MAP_API_KEY=<키> docker compose up` (또는 저장소 맨 위 `.env`. `.env`는 이미지에 들어가지 않는다).
+
+## Heroku
+
+`Procfile`(release: migrate, web: gunicorn), `app.json`(유료 Postgres `essential-0`, 비밀 키 자동 생성, 처음 배포 때 예제 데이터), `.python-version`(3.12), 맨 위 `requirements.txt`(→ `production.txt`)를 현행 Heroku 형식에 맞췄다. **Heroku에서는 돌려 보지 않았다.** Heroku 디스크는 재시작하면 지워지므로 업로드한 그림을 남기려면 `AWS_STORAGE_BUCKET_NAME` 등을 넣는다.
+
+## CI (GitHub Actions)
+
+`.github/workflows/ci.yml`이 push마다 돈다.
+
+- **tests**: Python 3.12 + `lock.txt` → `check` · `makemigrations --check` → 새 DB에 `load_initial_data` → 기능 고정 테스트 13개
+- **docker**: `docker compose up --build` → `check --deploy` → 사이트 전체를 따라가며 깨진 페이지 · 그림 · 정적 파일이 없는지(wget) → 주요 주소 200
+
+## 지운 것
+
+2022 판에 있던 `Vagrantfile` · `vagrant/`(Debian 9 상자, 지원 끝), `.gitpod.yml` · `.gitpod.dockerfile`(Gitpod Classic 종료), `.travis.yml`(travis-ci.org 종료, 원본 Docker Hub로 올리던 것), `runtime.txt`(→ `.python-version`). 로컬 개발은 [빠른 시작](#빠른-시작)이나 Docker로 한다.
 
 # 올리면서 정한 것
 
@@ -131,15 +170,7 @@ bakerydemo/
 - **관리 화면**: 없어진 ModelAdmin 대신 스니펫 ViewSetGroup으로 「Bread Categories」 · 「Bakery Misc」 메뉴를 그대로 만들었다. 아이콘은 Wagtail 기본 아이콘으로 바꿨다.
 - **예제 데이터(fixture)**: Wagtail 8 모델에 맞췄다(검색어 모델 위치, 페이지 권한 형식, 페이지 locale, StreamField 블록 id).
 - **Google 지도 키**: 코드에서 빼고 환경 변수로 받는다.
-
-# 아직 맞추지 않은 것
-
-아래는 **2022년 그대로**이고 현행 판에서 돌려 보지 않았다. 쓰려면 먼저 고쳐야 한다.
-
-- `Dockerfile` · `docker-compose.yml` · `docker-entrypoint.sh` (Python 3.9 이미지, `requirements/production.txt`)
-- `Vagrantfile` · `.gitpod.yml` · `.gitpod.dockerfile` · `app.json` · `Procfile` (Heroku)
-- `.travis.yml`
-- `requirements/production.txt` (elasticsearch 5.5 · boto3 1.9 · whitenoise 5.0 등 옛 판)
+- **배포**: uWSGI → gunicorn(순수 Python 휠, Heroku 기본), Elasticsearch 5 → 8(`ELASTICSEARCH_URL` 하나로; 예전 AWS 서명 연결은 뺐다), django-redis · django-cache-url → Django 내장 Redis 캐시, `STATICFILES_STORAGE` · `DEFAULT_FILE_STORAGE` → `STORAGES`(Django 5.1에서 없어짐).
 
 # 그 밖의 메모
 

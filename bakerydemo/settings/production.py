@@ -3,7 +3,6 @@ import random
 import string
 
 import dj_database_url
-import django_cache_url
 
 from .base import *  # noqa: F403
 
@@ -17,7 +16,7 @@ else:
     print("WARNING: DJANGO_SECRET_KEY not found in os.environ. Generating ephemeral SECRET_KEY.")
     SECRET_KEY = ''.join([random.SystemRandom().choice(string.printable) for i in range(50)])
 
-# Make sure Django can detect a secure connection properly on Heroku:
+# Make sure Django can detect a secure connection properly behind a proxy (Heroku etc.):
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Redirect all requests to HTTPS
@@ -25,89 +24,63 @@ SECURE_SSL_REDIRECT = os.getenv('DJANGO_SECURE_SSL_REDIRECT', 'off') == 'on'
 
 # Accept all hostnames, since we don't know in advance which hostname will be used for any given Heroku instance.
 # IMPORTANT: Set this to a real hostname when using this in production!
-# See https://docs.djangoproject.com/en/3.2/ref/settings/#allowed-hosts
+# See https://docs.djangoproject.com/en/6.0/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', '*').split(';')
+CSRF_TRUSTED_ORIGINS = [o for o in os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(';') if o]
 
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
-# BASE_URL required for notification emails
-BASE_URL = 'http://localhost:8000'
+# Base URL used in admin notification emails
+WAGTAILADMIN_BASE_URL = os.getenv('WAGTAILADMIN_BASE_URL', 'http://localhost:8000')
 
-db_from_env = dj_database_url.config(conn_max_age=500)
-DATABASES['default'].update(db_from_env)
+# DATABASE_URL, e.g. postgres://user:password@host/name (unset: the SQLite file from base.py)
+DATABASES['default'].update(dj_database_url.config(conn_max_age=500))
 
-# AWS creds may be used for S3 and/or Elasticsearch
-AWS_ACCESS_KEY_ID = os.getenv('AWS_ACCESS_KEY_ID', '')
-AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY', '')
-AWS_REGION = os.getenv('AWS_REGION', '')
-
-# configure CACHES from CACHE_URL environment variable (defaults to locmem if no CACHE_URL is set)
-CACHES = {'default': django_cache_url.config()}
-
-# Configure Elasticsearch, if present in os.environ
-ELASTICSEARCH_ENDPOINT = os.getenv('ELASTICSEARCH_ENDPOINT', '')
-
-if ELASTICSEARCH_ENDPOINT:
-    from elasticsearch import RequestsHttpConnection
-    WAGTAILSEARCH_BACKENDS = {
+# CACHE_URL, e.g. redis://redis:6379 (unset: Django's default in-memory cache)
+if os.getenv('CACHE_URL'):
+    CACHES = {
         'default': {
-            'BACKEND': 'wagtail.search.backends.elasticsearch5',
-            'HOSTS': [{
-                'host': ELASTICSEARCH_ENDPOINT,
-                'port': int(os.getenv('ELASTICSEARCH_PORT', '9200')),
-                'use_ssl': os.getenv('ELASTICSEARCH_USE_SSL', 'off') == 'on',
-                'verify_certs': os.getenv('ELASTICSEARCH_VERIFY_CERTS', 'off') == 'on',
-            }],
-            'OPTIONS': {
-                'connection_class': RequestsHttpConnection,
-            },
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': os.environ['CACHE_URL'],
         }
     }
 
-    if AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY:
-        from aws_requests_auth.aws_auth import AWSRequestsAuth
-        WAGTAILSEARCH_BACKENDS['default']['HOSTS'][0]['http_auth'] = AWSRequestsAuth(
-            aws_access_key=AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-            aws_token=os.getenv('AWS_SESSION_TOKEN', ''),
-            aws_host=ELASTICSEARCH_ENDPOINT,
-            aws_region=AWS_REGION,
-            aws_service='es',
-        )
-    elif AWS_REGION:
-        # No API keys in the environ, so attempt to discover them with Boto instead, per:
-        # https://boto3.amazonaws.com/v1/documentation/api/latest/guide/configuration.html#configuring-credentials
-        # This may be useful if your credentials are obtained via EC2 instance meta data.
-        from aws_requests_auth.boto_utils import BotoAWSRequestsAuth
-        WAGTAILSEARCH_BACKENDS['default']['HOSTS'][0]['http_auth'] = BotoAWSRequestsAuth(
-            aws_host=ELASTICSEARCH_ENDPOINT,
-            aws_region=AWS_REGION,
-            aws_service='es',
-        )
+# ELASTICSEARCH_URL, e.g. https://user:password@search.example.com:9200 (unset: database search)
+if os.getenv('ELASTICSEARCH_URL'):
+    WAGTAILSEARCH_BACKENDS = {
+        'default': {
+            'BACKEND': 'wagtail.search.backends.elasticsearch8',
+            'URLS': [os.environ['ELASTICSEARCH_URL']],
+            'INDEX': 'bakerydemo',
+        }
+    }
 
-# Simplified static file serving.
-# https://warehouse.python.org/project/whitenoise/
+# Static files: collected at build time and served by WhiteNoise.
+MIDDLEWARE.insert(MIDDLEWARE.index('django.middleware.security.SecurityMiddleware') + 1,
+                  'whitenoise.middleware.WhiteNoiseMiddleware')
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
-MIDDLEWARE.append('whitenoise.middleware.WhiteNoiseMiddleware')
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# Media files: local disk (served by Django, see urls.py), or S3 / Google Cloud Storage.
+# ponytail: Django serving local media is fine for a demo; use a bucket or a web server for real traffic.
+SERVE_MEDIA = True
 
 if 'AWS_STORAGE_BUCKET_NAME' in os.environ:
-    AWS_STORAGE_BUCKET_NAME = os.getenv('AWS_STORAGE_BUCKET_NAME')
+    AWS_STORAGE_BUCKET_NAME = os.environ['AWS_STORAGE_BUCKET_NAME']
+    AWS_S3_REGION_NAME = os.getenv('AWS_REGION') or None
     AWS_S3_CUSTOM_DOMAIN = '%s.s3.amazonaws.com' % AWS_STORAGE_BUCKET_NAME
-    AWS_AUTO_CREATE_BUCKET = True
-
-    INSTALLED_APPS.append('storages')
-    MEDIA_URL = "https://%s/" % AWS_S3_CUSTOM_DOMAIN
-    DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+    MEDIA_URL = 'https://%s/' % AWS_S3_CUSTOM_DOMAIN
+    STORAGES['default'] = {'BACKEND': 'storages.backends.s3.S3Storage'}
+    SERVE_MEDIA = False
 
 if 'GS_BUCKET_NAME' in os.environ:
-    GS_BUCKET_NAME = os.getenv('GS_BUCKET_NAME')
+    GS_BUCKET_NAME = os.environ['GS_BUCKET_NAME']
     GS_PROJECT_ID = os.getenv('GS_PROJECT_ID')
     GS_DEFAULT_ACL = 'publicRead'
-    GS_AUTO_CREATE_BUCKET = True
-
-    INSTALLED_APPS.append('storages')
-    DEFAULT_FILE_STORAGE = 'storages.backends.gcloud.GoogleCloudStorage'
+    STORAGES['default'] = {'BACKEND': 'storages.backends.gcloud.GoogleCloudStorage'}
+    SERVE_MEDIA = False
 
 LOGGING = {
     'version': 1,

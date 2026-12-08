@@ -48,6 +48,15 @@ if settings.DEBUG:
         path('test500/', TemplateView.as_view(template_name='500.html')),
     ]
 
+if getattr(settings, 'SERVE_MEDIA', False):
+    # Production without a media bucket (Docker, see settings/production.py)
+    from django.urls import re_path
+    from django.views.static import serve
+
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]
+
 urlpatterns += [
     path('', include(wagtail_urls)),
 ]

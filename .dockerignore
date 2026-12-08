@@ -1,4 +1,15 @@
+.git
+.github
+.env
+.venv*
+**/__pycache__
+bakerydemodb*
+bakerydemo/media
+bakerydemo/media.legacy-*
+bakerydemo/collect_static
+bakerydemo/tests/snapshots
 Dockerfile
 docker-compose.yml
 Procfile
-Vagrantfile
+app.json
+NVIDIA Corporation
