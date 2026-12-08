@@ -24,7 +24,8 @@ class CopiedDBRunner(DiscoverRunner):
 
         media = os.path.join(self._tmpdir, "media")
         shutil.copytree(settings.MEDIA_ROOT, media)
-        self._media = override_settings(MEDIA_ROOT=media)
+        # A Maps key from .env must not leak into the rendered pages under test.
+        self._media = override_settings(MEDIA_ROOT=media, GOOGLE_MAP_API_KEY="")
         self._media.enable()
         return None
 
