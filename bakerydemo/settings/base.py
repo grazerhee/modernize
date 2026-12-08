@@ -193,3 +193,6 @@ WAGTAIL_CONTENT_LANGUAGES = LANGUAGES = [
     ("de", "Deutsch"),
     ("ar", "العربيّة"),
 ]
+
+# Tests run on a throwaway copy of the working DB (bakerydemo/tests/runner.py)
+TEST_RUNNER = 'bakerydemo.tests.runner.CopiedDBRunner'

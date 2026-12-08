@@ -26,3 +26,7 @@ node_modules/
 .claude/settings.local.json
 .ruff_cache/
 .pytest_cache/
+
+# 버전 올리기 전 기준점 — DB · media 복사본(되돌릴 때 쓴다)
+bakerydemodb.*
+bakerydemo/media.legacy-*/
