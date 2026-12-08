@@ -1,249 +1,172 @@
-# Wagtail demo project
+# The Wagtail Bakery — 현대화판 (Wagtail 8.1 · Django 6.0 · Python 3.12)
 
-This is a demonstration project for the amazing [Wagtail CMS](https://github.com/wagtail/wagtail).
+[Wagtail CMS](https://github.com/wagtail/wagtail) 공식 예제 사이트 [wagtail/bakerydemo](https://github.com/wagtail/bakerydemo)의
+2022-04-11 판(`64a1021`)을 **유저가 쓰는 기능은 그대로 둔 채** 현행 판으로 올린 저장소다.
+빵 · 매장 · 블로그 · 갤러리를 보고, 검색하고, 문의를 보내는 사이트와, 페이지 · 그림을 JSON으로 내주는 외부 연동 API가 있다.
 
-The demo site is designed to provide examples of common features and recipes to introduce you to Wagtail development. Beyond the code, it will also let you explore the admin / editorial interface of the CMS.
+올리기 전에 지금 동작을 테스트로 고정하고(기대값 = 2022년 사이트가 실제로 낸 결과), 목표 판으로 한 번에 올린 뒤 그 테스트가 모두 통과하게 고쳤다.
 
-Note we do _not_ recommend using this project to start your own site - the demo is intended to be a springboard to get you started. Feel free to copy code from the demo into your own project.
+| | 2022 원본 (`legacy-start` 태그) | 지금 |
+|---|---|---|
+| Python | 3.10 | **3.12** |
+| Django | 4.0.10 | **6.0** |
+| Wagtail | 2.16.3 | **8.1** |
+| Pillow | 9.5 (알려진 취약점 다수) | **13.0** |
+| 화면 JS | jQuery 1.12.4 · bootstrap.js 3.3.7 · IE8용 html5shiv · respond | 바닐라 JS `static/js/navigation.js` (html5shiv · respond는 IE 조건부 주석 안에 남아 있다) |
+| 아이콘 | `wagtailfontawesome` 패키지 | 같은 FontAwesome 4.7 파일을 `static/wagtailfontawesome/`에 그대로 |
+| 테스트 | 0개 | 기능 고정 테스트 13개 |
+| 알려진 취약점(pip-audit) | 100건 넘음 | 0건 (2026-12 기준) |
 
-### Wagtail Features Demonstrated in This Demo
+**목차**: [빠른 시작](#빠른-시작) · [테스트](#테스트) · [구조](#구조) · [설정과 환경 변수](#설정과-환경-변수) · [올리면서 정한 것](#올리면서-정한-것) · [아직 맞추지 않은 것](#아직-맞추지-않은-것) · [그 밖의 메모](#그-밖의-메모)
 
-This demo is aimed primarily at developers wanting to learn more about the internals of Wagtail, and assumes you'll be reading its source code. After browsing the features, pay special attention to code we've used for:
+# 빠른 시작
 
-- Dividing a project up into multiple apps
-- Custom content models and "contexts" in the "breads" and "locations" apps
-- A typical weblog in the "blog" app
-- Example of using a "base" app to contain misc additional functionality (e.g. Contact Form, About, etc.)
-- "StandardPage" model using mixins borrowed from other apps
-- Example of customizing the Wagtail Admin via _wagtail_hooks_
-- Example of using the Wagtail "snippets" system to represent bread categories, countries and ingredients
-- Example of a custom "Galleries" feature that pulls in images used in other content types in the system
-- Example of creating ManyToMany relationships via the Ingredients feature on BreadPage
-- Lots more
-
-**Document contents**
-
-- [Installation](#installation)
-- [Next steps](#next-steps)
-- [Contributing](#contributing)
-- [Other notes](#other-notes)
-
-# Installation
-
-- [Gitpod](#setup-with-gitpod)
-- [Vagrant](#setup-with-vagrant)
-- [Docker](#setup-with-docker)
-- [Virtualenv](#setup-with-virtualenv)
-- [Heroku](#deploy-to-heroku)
-
-If you want to see what Wagtail is all about, we suggest trying it out through [Gitpod](#setup-with-gitpod).
-If you want to set up Wagtail locally instead, and you're new to Python and/or Django, we suggest you run this project on a Virtual Machine using [Vagrant](#setup-with-vagrant) or [Docker](#setup-with-docker) (whichever you're most comfortable with). Both Vagrant and Docker will help resolve common software dependency issues.
-Developers more familiar with virtualenv and traditional Django app setup instructions should skip to [Setup with virtualenv](#setup-with-virtualenv).
-If you want a publicly accessible demo site, [deploy to Heroku](#deploy-to-heroku).
-
-## Setup with Gitpod
-
-Setup a development environment and run this demo website with a single click (requires a Github account):
-
-[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/wagtail/bakerydemo/)
-
-Once Gitpod has fully started, and a preview of the bakery website has appeared in the "Simple Browser" panel, click the arrow button to the right of the URL bar to open the website in a new tab.
-Go to `/admin/` and login with `admin / changeme`.
-
-## Setup with Vagrant
-
-#### Dependencies
-
-- [Vagrant](https://www.vagrantup.com/)
-- [Virtualbox](https://www.virtualbox.org/)
-
-#### Installation
-
-Once you've installed the necessary dependencies run the following commands:
+필요한 것: **Python 3.12**, git.
 
 ```bash
-git clone https://github.com/wagtail/bakerydemo.git
-cd bakerydemo
-vagrant up
-vagrant ssh
-# then, within the SSH session:
-./manage.py runserver 0.0.0.0:8000
+git clone https://github.com/grazerhee/modernize.git
+cd modernize
+
+python -m venv .venv                 # Windows: py -3.12 -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements/lock.txt # 검증한 판 그대로. 범위만 맞추려면 requirements/base.txt
+
+python manage.py migrate
+python manage.py load_initial_data   # 예제 데이터: 페이지 31 · 이미지 37
+python manage.py runserver
 ```
 
-The demo site will now be accessible at [http://localhost:8000/](http://localhost:8000/) and the Wagtail admin
-interface at [http://localhost:8000/admin/](http://localhost:8000/admin/).
+- 사이트: http://127.0.0.1:8000/ · 관리 화면: http://127.0.0.1:8000/admin/
+- 관리자 계정: `admin / changeme` — 예제 데이터의 계정이다. 남에게 보이는 곳에 띄우기 전에 비밀번호를 바꾼다.
+- 매장 페이지의 Google 지도는 키가 있어야 그려진다: 저장소 맨 위에 `.env`를 만들고 `GOOGLE_MAP_API_KEY=<내 키>`를 적는다(`.env`는 git이 무시한다). 키가 없어도 나머지 화면은 그대로 뜬다.
+- 기본 설정은 `bakerydemo.settings.dev`(DEBUG 켬, SQLite 파일 `bakerydemodb`, 메일은 콘솔로 출력)다.
 
-Log into the admin with the credentials `admin / changeme`.
-
-Use `Ctrl+c` to stop the local server. To stop the Vagrant environment, run `exit` then `vagrant halt`.
-
-## Setup with Docker
-
-#### Dependencies
-
-- [Docker](https://docs.docker.com/engine/installation/)
-- [Docker Compose](https://docs.docker.com/compose/install/)
-
-### Installation
-
-Run the following commands:
+# 테스트
 
 ```bash
-git clone https://github.com/wagtail/bakerydemo.git
-cd bakerydemo
-docker-compose up --build -d
-docker-compose run app /venv/bin/python manage.py load_initial_data
-docker-compose up
+python manage.py test bakerydemo.tests
 ```
 
-The demo site will now be accessible at [http://localhost:8000/](http://localhost:8000/) and the Wagtail admin
-interface at [http://localhost:8000/admin/](http://localhost:8000/admin/).
+유저 기능과 API를 **바꾸지 않았다는 증거**로 쓰는 기능 중심 테스트다. 코드 내부가 아니라 바깥에서 보이는 결과를 비교한다.
 
-Log into the admin with the credentials `admin / changeme`.
+| 테스트 | 무엇을 지키나 |
+|---|---|
+| 화면 | 페이지 30개, 페이지 넘김, 블로그 태그, 검색, 404, 리디렉션, sitemap의 HTML 구조와 글자 |
+| 정적 파일 | 페이지가 불러오는 CSS · JS · 글꼴 파일의 SHA-256 |
+| 문의 폼 | 정상 제출(저장된 내용 · 보낸 메일 · 감사 화면), 잘못된 입력 세 가지 |
+| 검색 기록 | 검색하면 검색어 조회수가 오른다 |
+| 외부 연동 API | `/api/v2/pages/` · `/api/v2/images/`의 목록 · 필터 · 검색 · 상세 응답 JSON |
+| DB 데이터 | 모델별 수, 모든 페이지 · 스니펫 · 이미지 · 컬렉션 · 태그의 값 |
 
-**Important:** This `docker-compose.yml` is configured for local testing only, and is _not_ intended for production use.
+- 기대값은 `bakerydemo/tests/snapshots/*.json`에 있다. 2022년 사이트에서 기록했고, 바꾼 것은 사람이 결정한 경우뿐이다(각각 커밋 메시지에 이유가 있다).
+- 테스트는 작업본 DB(`bakerydemodb`)와 `media/`를 **임시 폴더에 복사해서** 돈다. 작업본은 건드리지 않는다(`bakerydemo/tests/runner.py`). 그래서 `load_initial_data`를 먼저 해 둬야 한다.
+- 매장의 「지금 열림/닫힘」은 시계를 수요일 10:00으로 고정해 본다.
+- 동작을 **일부러** 바꿨다면 `RECORD_SNAPSHOTS=1 python manage.py test bakerydemo.tests`로 다시 기록하고, 바뀐 기대값만 확인해 따로 커밋한다.
 
-### Debugging
+# 구조
 
-To tail the logs from the Docker containers in realtime, run:
+```
+manage.py
+requirements/
+  base.txt       설치 범위 (Django 6.0 · Wagtail 8.1 · django-debug-toolbar · django-dotenv)
+  lock.txt       검증한 설치 판 전체
+  production.txt 2022 배포용 (아직 맞추지 않음 — 아래 참고)
+bakerydemo/
+  settings/      base · dev(기본) · production(환경 변수로 비밀값을 받는다)
+  urls.py        /admin/ · /django-admin/ · /api/v2/ · /search/ · /sitemap.xml · 나머지는 Wagtail 페이지 트리
+  api.py         외부 연동 API: pages · images · documents
+  base/          홈 · 일반 페이지 · 갤러리 · 문의 폼, 사람 · 바닥글 스니펫, 관리 메뉴(wagtail_hooks), 예제 데이터(fixtures/)
+  breads/        빵 목록(한 쪽 12개) · 빵 상세, 원산지 · 종류 · 재료
+  locations/     매장 목록 · 상세(영업시간, 「지금 열림」, Google 지도)
+  blog/          블로그 목록 · 글 · 태그 모음(/blog/tags/<태그>/)
+  search/        사이트 검색
+  templates/     Django 템플릿 (Bootstrap 3 CSS)
+  static/        CSS · 글꼴 · FontAwesome 4.7 · js/navigation.js
+  tests/         기능 고정 테스트 · 기대값 · 테스트 러너
+```
+
+## 유저가 쓰는 화면
+
+| 주소 | 화면 |
+|---|---|
+| `/` | 홈: 히어로, 소개, 빵 · 매장 · 블로그 추천 |
+| `/breads/` · `/breads/<빵>/` | 빵 목록(`?page=`) · 상세 |
+| `/locations/` · `/locations/<매장>/` | 매장 목록 · 상세 |
+| `/blog/` · `/blog/<글>/` · `/blog/tags/<태그>/` | 블로그 |
+| `/gallery/` · `/about/` | 갤러리 · 소개 |
+| `/contact-us/` | 문의 폼(제출하면 저장 + 메일) |
+| `/search/?q=` | 검색(블로그 · 빵 · 매장) |
+
+## 외부 연동 API
+
+`/api/v2/pages/`, `/api/v2/images/`, `/api/v2/documents/` — Wagtail API v2. 목록은 `?limit=`(최대 20) · `?offset=`, `?type=breads.BreadPage&fields=*`, `?child_of=`, `?descendant_of=`, `?order=`, `?search=`, 상세는 `/<id>/`, 주소로 찾기는 `/api/v2/pages/find/?html_path=/breads/`(상세로 리디렉션).
+
+# 설정과 환경 변수
+
+`manage.py`와 `wsgi.py`가 저장소 맨 위의 `.env`를 읽는다([django-dotenv](https://github.com/jpadilla/django-dotenv)).
+
+| 변수 | 쓰는 곳 | 뜻 |
+|---|---|---|
+| `DJANGO_SETTINGS_MODULE` | 모두 | 기본 `bakerydemo.settings.dev` |
+| `GOOGLE_MAP_API_KEY` | 모두 | 매장 지도 키. 없으면 빈 값 |
+| `DJANGO_SECRET_KEY` | production | 없으면 실행할 때마다 새로 만든다(세션이 풀린다) |
+| `DJANGO_DEBUG` | production | `on`일 때만 DEBUG |
+| `DJANGO_ALLOWED_HOSTS` | production | `;`로 나눈 호스트 목록 |
+| `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_LOG_LEVEL` | production | |
+| `AWS_*`, `GS_*`, `ELASTICSEARCH_*` | production | 미디어 저장소(S3 · GCS) · Elasticsearch. 2022 설정 그대로이고 현행 판에서 확인하지 않았다 |
+
+`settings/base.py`의 `SECRET_KEY`는 원본의 공개 데모 값이라 **개발용으로만** 쓴다.
+
+# 올리면서 정한 것
+
+테스트가 통과하게 하려고, 또는 사람이 결정해서 한 일이다. 자세한 이유는 각 커밋 메시지에 있다.
+
+- **화면 그대로 두기**
+  - StreamField 블록 감싸개: 새 Wagtail이 붙이는 `w-block-*` 클래스 없이 예전 마크업으로 낸다(`base/blocks.py`).
+  - 문의 폼 이메일 칸: Django 5+가 붙이는 `maxlength` 속성만 뺐다. 서버의 320자 제한은 그대로다(`base/models.py`).
+  - FontAwesome: 패키지를 빼고 같은 파일을 같은 주소에 바이트 그대로 둔다.
+- **API 그대로 두기**: `find/`는 예전처럼 쿼리 없는 상세 주소로 리디렉션한다(`api.py`).
+- **검색은 고쳐진 쪽을 받아들였다**: 2022 SQLite 검색 색인은 종류가 다른 객체를 id로 섞어, 「bread」 검색에 본문에 bread가 없는 Bagel이 걸렸다(이미지 #39 「Rye Bread」 때문). 지금은 걸리지 않고, API 검색 결과는 id 순이 아니라 관련도 순이다.
+- **jQuery · bootstrap.js 제거**: ☰ 모바일 메뉴 접기와 드롭다운을 `navigation.js`로 옮겼다. 브라우저에서 열기 · 닫기 · 연속 클릭 · 바깥 클릭 · Esc · 화살표 17단계의 클래스 · aria · 높이 · 포커스가 바꾸기 전과 같다.
+- **관리 화면**: 없어진 ModelAdmin 대신 스니펫 ViewSetGroup으로 「Bread Categories」 · 「Bakery Misc」 메뉴를 그대로 만들었다. 아이콘은 Wagtail 기본 아이콘으로 바꿨다.
+- **예제 데이터(fixture)**: Wagtail 8 모델에 맞췄다(검색어 모델 위치, 페이지 권한 형식, 페이지 locale, StreamField 블록 id).
+- **Google 지도 키**: 코드에서 빼고 환경 변수로 받는다.
+
+# 아직 맞추지 않은 것
+
+아래는 **2022년 그대로**이고 현행 판에서 돌려 보지 않았다. 쓰려면 먼저 고쳐야 한다.
+
+- `Dockerfile` · `docker-compose.yml` · `docker-entrypoint.sh` (Python 3.9 이미지, `requirements/production.txt`)
+- `Vagrantfile` · `.gitpod.yml` · `.gitpod.dockerfile` · `app.json` · `Procfile` (Heroku)
+- `.travis.yml`
+- `requirements/production.txt` (elasticsearch 5.5 · boto3 1.9 · whitenoise 5.0 등 옛 판)
+
+# 그 밖의 메모
+
+### 검색
+
+Elasticsearch 없이 Wagtail의 DB 검색 백엔드를 쓴다. DB 검색은 일반 `Page` 질의에서 모델별 필드를 찾지 못해서, `search/views.py`가 블로그 · 빵 · 매장 모델을 하나씩 검색해 합친다. 운영에서는 Elasticsearch/OpenSearch 백엔드와 단순한 `Page` 검색을 권한다.
+
+### 문의 폼 메일
+
+`dev` 설정은 `EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'`라 메일을 보내지 않고 콘솔에 찍는다. 실제로 보내려면 SMTP 백엔드와 [SMTP 설정](https://docs.djangoproject.com/en/6.0/topics/email/#smtp-backend)을 넣는다.
+
+### 예제 데이터를 다시 내보낼 때
 
 ```bash
-docker-compose logs -f
+python -X utf8 manage.py dumpdata --natural-foreign --indent 2 \
+  auth.group auth.user base blog breads locations taggit.tag \
+  wagtailcore.collection wagtailcore.grouppagepermission wagtailcore.page wagtailcore.site \
+  wagtailforms.formsubmission wagtailimages.image \
+  wagtailsearchpromotions.query wagtailsearchpromotions.querydailyhits \
+  -o bakerydemo/base/fixtures/bakerydemo.json
 ```
 
-## Setup with Virtualenv
+내보낼 모델을 나열한다: 제외 목록(`-e`) 방식은 Wagtail 8의 내부 표(검색 색인 · 참조 색인 · 워크플로 등)까지 내보내다 실패한다. `-X utf8`은 Windows에서 파일을 UTF-8로 쓰게 한다(없으면 cp949로 쓰다 깨진다).
+내보낸 뒤 새 DB에서 `migrate` → `load_initial_data` → 테스트로 확인한다. 그림은 가로 1200px · JPEG 품질 60% 정도로 줄여서 넣는다. `media/images`(렌디션)는 git이 무시하고 `base/fixtures/media/original_images`는 저장소에 있다.
 
-You can run the Wagtail demo locally without setting up Vagrant or Docker and simply use Virtualenv, which is the [recommended installation approach](https://docs.djangoproject.com/en/3.2/topics/install/#install-the-django-code) for Django itself.
+### 출처와 라이선스
 
-#### Dependencies
-
-- Python 3.6, 3.7, 3.8 or 3.9
-- [Virtualenv](https://virtualenv.pypa.io/en/stable/installation/)
-- [VirtualenvWrapper](https://virtualenvwrapper.readthedocs.io/en/latest/install.html) (optional)
-
-### Installation
-
-With [PIP](https://github.com/pypa/pip) and [virtualenvwrapper](https://virtualenvwrapper.readthedocs.io/en/latest/)
-installed, run:
-
-    mkvirtualenv wagtailbakerydemo
-    python --version
-
-Confirm that this is showing a compatible version of Python 3.x. If not, and you have multiple versions of Python installed on your system, you may need to specify the appropriate version when creating the virtualenv:
-
-    deactivate
-    rmvirtualenv wagtailbakerydemo
-    mkvirtualenv wagtailbakerydemo --python=python3.9
-    python --version
-
-Now we're ready to set up the bakery demo project itself:
-
-    cd ~/dev [or your preferred dev directory]
-    git clone https://github.com/wagtail/bakerydemo.git
-    cd bakerydemo
-    pip install -r requirements/base.txt
-
-Next, we'll set up our local environment variables. We use [django-dotenv](https://github.com/jpadilla/django-dotenv)
-to help with this. It reads environment variables located in a file name `.env` in the top level directory of the project. The only variable we need to start is `DJANGO_SETTINGS_MODULE`:
-
-    $ cp bakerydemo/settings/local.py.example bakerydemo/settings/local.py
-    $ echo "DJANGO_SETTINGS_MODULE=bakerydemo.settings.local" > .env
-
-To set up your database and load initial data, run the following commands:
-
-    ./manage.py migrate
-    ./manage.py load_initial_data
-    ./manage.py runserver
-
-Log into the admin with the credentials `admin / changeme`.
-
-## Deploy to Heroku
-
-If you want a publicly accessible demo site, use [Heroku's](https://heroku.com) one-click deployment solution to the free 'Hobby' tier:
-
-[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/wagtail/bakerydemo)
-
-If you do not have a Heroku account, clicking the above button will walk you through the steps
-to generate one. At this point you will be presented with a screen to configure your app. For our purposes,
-we will accept all of the defaults and click `Deploy`. The status of the deployment will dynamically
-update in the browser. Once finished, click `View` to see the public site.
-
-Log into the admin with the credentials `admin / changeme`.
-
-To prevent the demo site from regenerating a new Django `SECRET_KEY` each time Heroku restarts your site, you should set
-a `DJANGO_SECRET_KEY` environment variable in Heroku using the web interace or the [CLI](https://devcenter.heroku.com/articles/heroku-cli). If using the CLI, you can set a `SECRET_KEY` like so:
-
-    heroku config:set DJANGO_SECRET_KEY=changeme
-
-To learn more about Heroku, read [Deploying Python and Django Apps on Heroku](https://devcenter.heroku.com/articles/deploying-python).
-
-### Storing Wagtail Media Files on AWS S3
-
-If you have deployed the demo site to Heroku or via Docker, you may want to perform some additional setup. Heroku uses an
-[ephemeral filesystem](https://devcenter.heroku.com/articles/dynos#ephemeral-filesystem), and Docker-based hosting
-environments typically work in the same manner. In laymen's terms, this means that uploaded images will disappear at a
-minimum of once per day, and on each application deployment. To mitigate this, you can host your media on S3.
-
-This documentation assumes that you have an AWS account, an IAM user, and a properly configured S3 bucket. These topics
-are outside of the scope of this documentation; the following [blog post](https://wagtail.org/blog/amazon-s3-for-media-files/)
-will walk you through those steps.
-
-This demo site comes preconfigured with a production settings file that will enable S3 for uploaded media storage if
-`AWS_STORAGE_BUCKET_NAME` is defined in the shell environment. All you need to do is set the following environment
-variables. If using Heroku, you will first need to install and configure the [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli). Then, execute the following commands to set the aforementioned environment variables:
-
-    heroku config:set AWS_STORAGE_BUCKET_NAME=changeme
-    heroku config:set AWS_ACCESS_KEY_ID=changeme
-    heroku config:set AWS_SECRET_ACCESS_KEY=changeme
-
-Do not forget to replace the `changeme` with the actual values for your AWS account. If you're using a different hosting
-environment, set the same environment variables there using the method appropriate for your environment.
-
-Once Heroku restarts your application or your Docker container is refreshed, you should have persistent media storage!
-
-Running `./manage.py load_initial_data` will copy local images to S3, but if you set up S3 after you ran it the first
-time you might need to run it again.
-
-# Next steps
-
-Hopefully after you've experimented with the demo you'll want to create your own site. To do that you'll want to run the `wagtail start` command in your environment of choice. You can find more information in the [getting started Wagtail CMS docs](https://docs.wagtail.org/en/stable/getting_started/index.html).
-
-# Contributing
-
-If you're a Python or Django developer, fork the repo and get stuck in! If you'd like to get involved you may find our [contributing guidelines](https://github.com/wagtail/bakerydemo/blob/master/contributing.md) a useful read.
-
-### Preparing this archive for distribution
-
-If you change content or images in this repo and need to prepare a new fixture file for export, do the following on a branch:
-
-`./manage.py dumpdata --natural-foreign --indent 2 -e auth.permission -e contenttypes -e wagtailcore.GroupCollectionPermission -e wagtailimages.filter -e wagtailcore.pagerevision -e wagtailimages.rendition -e sessions > bakerydemo/base/fixtures/bakerydemo.json`
-
-Please optimize any included images to 1200px wide with JPEG compression at 60%. Note that `media/images` is ignored in the repo by `.gitignore` but `media/original_images` is not. Wagtail's local image "renditions" are excluded in the fixture recipe above.
-
-Make a pull request to https://github.com/wagtail/bakerydemo
-
-# Other notes
-
-### Note on demo search
-
-Because we can't (easily) use ElasticSearch for this demo, we use wagtail's native DB search.
-However, native DB search can't search specific fields in our models on a generalized `Page` query.
-So for demo purposes ONLY, we hard-code the model names we want to search into `search.views`, which is
-not ideal. In production, use ElasticSearch and a simplified search query, per
-[https://docs.wagtail.org/en/stable/topics/search/searching.html](https://docs.wagtail.org/en/stable/topics/search/searching.html).
-
-### Sending email from the contact form
-
-The following setting in `base.py` and `production.py` ensures that live email is not sent by the demo contact form.
-
-`EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'`
-
-In production on your own site, you'll need to change this to:
-
-`EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'`
-
-and configure [SMTP settings](https://docs.djangoproject.com/en/3.2/topics/email/#smtp-backend) appropriate for your email provider.
-
-### Ownership of demo content
-
-All content in the demo is public domain. Textual content in this project is either sourced from Wikipedia or is lorem ipsum. All images are from either Wikimedia Commons or other copyright-free sources.
+- 코드: [wagtail/bakerydemo](https://github.com/wagtail/bakerydemo) `64a1021`에서 출발했다. 라이선스는 `LICENSE`(Torchbox Ltd and individual contributors)를 따른다.
+- 예제 콘텐츠: 모두 퍼블릭 도메인이다. 글은 Wikipedia 또는 lorem ipsum, 그림은 Wikimedia Commons 등 저작권 없는 곳에서 왔다.
+- FontAwesome 4.7: 글꼴 SIL OFL 1.1 · CSS MIT.
